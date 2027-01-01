@@ -1,9 +1,24 @@
 {
-  "name": "NOVA Personal Assistant",
-  "short_name": "NOVA",
-  "start_url": "./",
-  "display": "standalone",
-  "background_color": "#11101d",
-  "theme_color": "#17152b",
-  "description": "Your personal assistant"
+"name": "NOVA Personal Assistant",
+"short_name": "NOVA",
+"start_url": "./",
+"scope": "./",
+"display": "standalone",
+"background_color": "#11101d",
+"theme_color": "#17152b",
+"description": "Your personal assistant",
+"icons": [
+{
+"src": "./icons/nova-192.png",
+"sizes": "192x192",
+"type": "image/png",
+"purpose": "any"
+},
+{
+"src": "./icons/nova-512.png",
+"sizes": "512x512",
+"type": "image/png",
+"purpose": "any"
+}
+]
 }
