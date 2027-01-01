@@ -300,7 +300,7 @@ async function respond(message) {
 
     } catch (error) {
       console.error('Nova AI error:', error);
-      reply = 'I am having trouble connecting to my AI service. Please try again.';
+      reply = 'AI connection error: ' + error.message;
     }
 
     $('status').textContent = 'Ready';
