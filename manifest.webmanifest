@@ -1,0 +1,9 @@
+{
+  "name": "NOVA Personal Assistant",
+  "short_name": "NOVA",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#11101d",
+  "theme_color": "#17152b",
+  "description": "Your personal assistant"
+}
