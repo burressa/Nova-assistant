@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17152b">
+<link rel="manifest" href="manifest.webmanifest">
+<title>NOVA — Personal Assistant</title>
+<style>
+:root{color-scheme:dark;--bg:#11101d;--panel:#1c1a2d;--panel2:#252239;--ink:#f7f5ff;--muted:#aaa6bf;--accent:#b6a2ff;--line:#38344e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,-apple-system,sans-serif}
+main{max-width:680px;margin:auto;padding:20px 16px 44px}
+.top{display:flex;justify-content:space-between;align-items:center;margin:8px 0 22px}
+.brand{font-size:27px;font-weight:800;letter-spacing:2px}
+.tag{font-size:12px;color:var(--muted)}
+.pill{border:1px solid var(--line);border-radius:30px;padding:7px 11px;color:var(--muted);font-size:12px}
+.hero,.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:14px}
+.hero h1{font-size:23px;margin:8px 0}
+.muted{color:var(--muted);font-size:13px}
+.stats{display:flex;gap:10px;margin-top:18px}
+.stat{background:var(--panel2);padding:12px;border-radius:13px;flex:1}
+.stat strong{display:block;font-size:24px}
+.nav{display:flex;gap:8px;overflow:auto;margin:16px 0}
+.nav button,.btn{border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:12px;padding:11px 14px;font:inherit;min-height:44px}
+.nav button.active,.primary{background:var(--accent);color:#1b1730;border-color:var(--accent);font-weight:700}
+.row{display:flex;gap:8px}
+.row input{flex:1;min-width:0}
+input,textarea,select{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--ink);font:inherit;min-height:46px}
+textarea{min-height:130px;resize:vertical}
+.task{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.task:last-child{border:0}
+.task input{width:20px;min-height:20px;flex:none}
+.task span{flex:1;overflow-wrap:anywhere}
+.done{text-decoration:line-through;color:var(--muted)}
+.small{font-size:12px;color:var(--muted)}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mic{width:76px;height:76px;border-radius:50%;font-size:27px;display:block;margin:16px auto}
+.center{text-align:center}
+.hidden{display:none!important}
+.setting{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0}
+.footer{text-align:center;color:var(--muted);font-size:11px;margin-top:22px}
+</style>
+</head>
+<body>
+<main>
+<header class="top">
+  <div><div class="brand">✦ NOVA</div><div class="tag">YOUR PERSONAL ASSISTANT</div></div>
+  <span class="pill" id="status">Ready</span>
+</header>
+
+<section class="hero">
+  <div class="muted" id="today"></div>
+  <h1 id="greeting">Hello! What shall we tackle today?</h1>
+  <div class="muted">Your day, your priorities, your pace.</div>
+  <div class="stats">
+    <div class="stat"><strong id="openCount">0</strong><span class="small">Open tasks</span></div>
+    <div class="stat"><strong id="doneCount">0</strong><span class="small">Completed</span></div>
+  </div>
+</section>
+
+<nav class="nav" aria-label="Main navigation">
+  <button class="active" data-page="home">Home</button>
+  <button data-page="tasks">Tasks</button>
+  <button data-page="notes">Notes</button>
+  <button data-page="voice">Talk to Nova</button>
+  <button data-page="settings">Settings</button>
+</nav>
+
+<section id="home" class="page">
+  <div class="card"><h2>Today's priorities</h2><div id="todayTasks" class="muted">No tasks yet. Add your first task below.</div></div>
+  <div class="card"><h2>Quick add</h2><form id="quickForm" class="row"><input id="quickText" placeholder="What needs to get done?" maxlength="140" required><button class="btn primary" type="submit">Add</button></form></div>
+  <div class="card"><h2>A note from Nova</h2><p class="muted">Start with one important thing.<br>You don't have to do everything at once.</p></div>
+</section>
+
+<section id="tasks" class="page hidden">
+  <div class="card"><h2>Your task list</h2>
+    <form id="taskForm" class="row"><input id="taskText" placeholder="Add a task..." maxlength="140" required><button class="btn primary" type="submit">Add</button></form>
+    <div style="height:8px"></div><div id="taskList"></div>
+    <button class="btn" id="clearDone" type="button">Clear completed</button>
+  </div>
+</section>
+
+<section id="notes" class="page hidden">
+  <div class="card"><h2>Personal notes</h2>
+    <textarea id="noteText" placeholder="Write an idea, reminder, or thought..."></textarea>
+    <button class="btn primary" id="saveNote" style="margin-top:10px" type="button">Save note</button>
+    <p id="noteStatus" class="muted" aria-live="polite"></p><div id="savedNotes"></div>
+  </div>
+</section>
+
+<section id="voice" class="page hidden">
+  <div class="card center"><h2>Talk to Nova</h2>
+    <p class="muted">Tap the microphone and say a simple command.</p>
+    <button id="mic" class="btn primary mic" aria-label="Start voice recognition" type="button">🎙️</button>
+    <div id="heard" aria-live="polite" class="muted">Ready when you are.</div>
+    <p class="small">Try: “Add call the dentist to my tasks” or “What are my tasks?”</p>
+    <div class="row"><input id="voiceText" placeholder="Or type a message to Nova"><button id="sendText" class="btn primary" type="button">Send</button></div>
+    <div id="reply" class="muted" style="margin-top:14px"></div>
+  </div>
+</section>
+
+<section id="settings" class="page hidden">
+  <div class="card"><h2>Nova's personality</h2>
+    <label class="setting">Voice style<select id="voiceStyle"><option>Mixed</option><option>Warm and friendly</option><option>Professional and confident</option><option>Calm and soothing</option></select></label>
+    <label class="setting">Speaking speed<select id="voiceSpeed"><option value=".85">Slow</option><option value="1" selected>Normal</option><option value="1.15">Fast</option></select></label>
+    <label class="setting">Speak responses<select id="speakOn"><option value="yes">On</option><option value="no">Off</option></select></label>
+    <button id="saveSettings" class="btn primary" type="button">Save settings</button><p class="small" id="settingsStatus"></p>
+  </div>
+  <div class="card"><h2>About this version</h2><p class="muted">Nova 1.0 starter. Your tasks and notes are stored locally in this browser on this device. This starter does not yet connect to an online AI service or provide guaranteed background notifications.</p></div>
+</section>
+
+<div class="footer">NOVA · Your day. Your life. Your assistant.</div>
+</main>
+
+<script>
+'use strict';
+
+const $ = id => document.getElementById(id);
+
+function loadStored(key, fallback) {
+  try {
+    const value = localStorage.getItem(key);
+    return value === null ? fallback : JSON.parse(value);
+  } catch (error) {
+    console.warn('Nova could not read saved data for', key, error);
+    return fallback;
+  }
+}
+
+let tasks = loadStored('nova_tasks', []);
+let notes = loadStored('nova_notes', []);
+let settings = loadStored('nova_settings', {style:'Mixed', speed:'1', speak:'yes'});
+
+function saveData() {
+  try {
+    localStorage.setItem('nova_tasks', JSON.stringify(tasks));
+    localStorage.setItem('nova_notes', JSON.stringify(notes));
+    return true;
+  } catch (error) {
+    console.error('Nova could not save data:', error);
+    return false;
+  }
+}
+
+function esc(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+  })[char]);
+}
+
+function render() {
+  const open = tasks.filter(task => !task.done);
+  const done = tasks.filter(task => task.done);
+  $('openCount').textContent = open.length;
+  $('doneCount').textContent = done.length;
+  $('todayTasks').innerHTML = open.length
+    ? open.slice(0, 5).map(task => '• ' + esc(task.text)).join('<br>')
+    : 'No open tasks. Enjoy the breathing room!';
+
+  $('taskList').innerHTML = tasks.length
+    ? tasks.map((task, index) =>
+        `<div class="task"><input type="checkbox" data-check="${index}" ${task.done ? 'checked' : ''} aria-label="Complete task"><span class="${task.done ? 'done' : ''}">${esc(task.text)}</span><button class="btn" type="button" data-del="${index}">Delete</button></div>`
+      ).join('')
+    : '<p class="muted">Your task list is empty.</p>';
+
+  $('savedNotes').innerHTML = notes.map((note, index) =>
+    `<div class="task"><span>${esc(note)}</span><button class="btn" type="button" data-note-del="${index}">Delete</button></div>`
+  ).join('');
+}
+
+function addTask(value) {
+  const text = value.trim();
+  if (!text) return;
+  tasks.push({text, done:false});
+  saveData();
+  render();
+}
+
+$('quickForm').addEventListener('submit', event => {
+  event.preventDefault();
+  addTask($('quickText').value);
+  $('quickText').value = '';
+});
+
+$('taskForm').addEventListener('submit', event => {
+  event.preventDefault();
+  addTask($('taskText').value);
+  $('taskText').value = '';
+});
+
+$('taskList').addEventListener('click', event => {
+  const index = event.target.dataset.del;
+  if (index !== undefined) {
+    tasks.splice(Number(index), 1);
+    saveData();
+    render();
+  }
+});
+
+$('taskList').addEventListener('change', event => {
+  const index = event.target.dataset.check;
+  if (index !== undefined) {
+    tasks[Number(index)].done = event.target.checked;
+    saveData();
+    render();
+  }
+});
+
+$('clearDone').addEventListener('click', () => {
+  tasks = tasks.filter(task => !task.done);
+  saveData();
+  render();
+});
+
+$('saveNote').addEventListener('click', () => {
+  const value = $('noteText').value.trim();
+  if (!value) {
+    $('noteStatus').textContent = 'Write a note first.';
+    return;
+  }
+  notes.unshift(value);
+  $('noteText').value = '';
+  const saved = saveData();
+  render();
+  $('noteStatus').textContent = saved ? 'Saved on this device.' : 'Could not save. Check device storage and try again.';
+});
+
+$('savedNotes').addEventListener('click', event => {
+  const index = event.target.dataset.noteDel;
+  if (index !== undefined) {
+    notes.splice(Number(index), 1);
+    saveData();
+    render();
+  }
+});
+
+document.querySelectorAll('[data-page]').forEach(button => {
+  button.addEventListener('click', () => {
+    document.querySelectorAll('[data-page]').forEach(item =>
+      item.classList.toggle('active', item === button)
+    );
+    document.querySelectorAll('.page').forEach(page =>
+      page.classList.toggle('hidden', page.id !== button.dataset.page)
+    );
+  });
+});
+
+function say(message) {
+  if (settings.speak === 'no' || !('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(message);
+  utterance.rate = Number(settings.speed) || 1;
+  if (settings.style === 'Warm and friendly' || settings.style === 'Mixed') utterance.pitch = 1.08;
+  if (settings.style === 'Calm and soothing') {
+    utterance.pitch = 0.9;
+    utterance.rate = Math.min(utterance.rate, 0.95);
+  }
+  window.speechSynthesis.speak(utterance);
+}
+
+function respond(message) {
+  const query = message.toLowerCase();
+  let reply = 'I can help with tasks and notes in this starter version. Try asking what your tasks are, or ask me to add a task.';
+  const match = message.match(/(?:add|remember|remind me to)\s+(.+?)(?:\s+to my tasks)?$/i);
+
+  if (match) {
+    const taskText = match[1].replace(/\s+to my tasks$/i, '');
+    addTask(taskText);
+    reply = 'I added ' + taskText + ' to your tasks.';
+  } else if (query.includes('task') || query.includes('todo')) {
+    const openTasks = tasks.filter(task => !task.done);
+    reply = openTasks.length
+      ? 'You have ' + openTasks.length + ' open tasks: ' + openTasks.map(task => task.text).join(', ')
+      : 'You have no open tasks.';
+  } else if (query.includes('hello') || query.includes('hi nova')) {
+    reply = 'Hello! I am Nova. What can I help you with?';
+  }
+
+  $('reply').textContent = reply;
+  say(reply);
+}
+
+$('sendText').addEventListener('click', () => {
+  const value = $('voiceText').value.trim();
+  if (value) respond(value);
+  $('voiceText').value = '';
+});
+
+$('voiceText').addEventListener('keydown', event => {
+  if (event.key === 'Enter') $('sendText').click();
+});
+
+$('mic').addEventListener('click', () => {
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Recognition) {
+    $('heard').textContent = 'Voice recognition is not available in this browser. You can type below.';
+    return;
+  }
+
+  try {
+    const recognition = new Recognition();
+    recognition.lang = navigator.language || 'en-US';
+    recognition.interimResults = false;
+    recognition.onstart = () => {
+      $('heard').textContent = 'Listening…';
+      $('status').textContent = 'Listening';
+    };
+    recognition.onerror = event => {
+      $('heard').textContent = 'Could not hear that (' + event.error + '). Please try again or type below.';
+      $('status').textContent = 'Ready';
+    };
+    recognition.onresult = event => {
+      const spokenText = event.results[0][0].transcript;
+      $('heard').textContent = 'You said: ' + spokenText;
+      respond(spokenText);
+    };
+    recognition.onend = () => {
+      $('status').textContent = 'Ready';
+    };
+    recognition.start();
+  } catch (error) {
+    $('heard').textContent = 'Could not start voice recognition. Please type your message instead.';
+    $('status').textContent = 'Ready';
+    console.error('Nova voice error:', error);
+  }
+});
+
+$('saveSettings').addEventListener('click', () => {
+  settings = {
+    style: $('voiceStyle').value,
+    speed: $('voiceSpeed').value,
+    speak: $('speakOn').value
+  };
+  try {
+    localStorage.setItem('nova_settings', JSON.stringify(settings));
+    $('settingsStatus').textContent = 'Settings saved.';
+  } catch (error) {
+    $('settingsStatus').textContent = 'Could not save settings on this device.';
+  }
+});
+
+$('voiceStyle').value = settings.style || 'Mixed';
+$('voiceSpeed').value = settings.speed || '1';
+$('speakOn').value = settings.speak || 'yes';
+
+$('today').textContent = new Date().toLocaleDateString(undefined, {
+  weekday:'long', month:'long', day:'numeric', year:'numeric'
+});
+render();
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('./sw.js').catch(error => {
+    console.warn('Nova service worker registration failed:', error);
+  });
+}
+</script>
+</body>
+</html>
