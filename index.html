@@ -132,7 +132,7 @@ function loadStored(key, fallback) {
 let tasks = loadStored('nova_tasks', []);
 let notes = loadStored('nova_notes', []);
 let settings = loadStored('nova_settings', {style:'Mixed', speed:'1', speak:'yes'});
-
+let chatHistory = loadStored('nova_chat_history', []);
 function saveData() {
   try {
     localStorage.setItem('nova_tasks', JSON.stringify(tasks));
@@ -279,13 +279,14 @@ async function respond(message) {
     $('status').textContent = 'Thinking...';
 
     try {
+      chatHistory.push({ role: 'user', content: message });
       const response = await fetch(
         'https://nova-ai.burressa.workers.dev',
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            messages: [{ role: 'user', content: message }]
+            messages: chatHistory.slice(-12)
           })
         }
       );
@@ -297,6 +298,8 @@ async function respond(message) {
       }
 
       reply = data.reply || 'I did not receive a response. Please try again.';
+      chatHistory.push({ role: 'assistant', content: reply });
+      localStorage.setItem('nova_chat_history', JSON.stringify(chatHistory));
 
     } catch (error) {
       console.error('Nova AI error:', error);
