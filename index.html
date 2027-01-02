@@ -133,6 +133,7 @@ let tasks = loadStored('nova_tasks', []);
 let notes = loadStored('nova_notes', []);
 let settings = loadStored('nova_settings', {style:'Mixed', speed:'1', speak:'yes'});
 let chatHistory = loadStored('nova_chat_history', []);
+let personalMemory = loadStored('nova_personal_memory', []);
 function saveData() {
   try {
     localStorage.setItem('nova_tasks', JSON.stringify(tasks));
@@ -263,6 +264,36 @@ function say(message) {
 async function respond(message) {
   const query = message.toLowerCase();
   let reply = '';
+  const rememberMatch = message.match(/remember that (.+)/i);
+
+  if (rememberMatch) {
+    const memory = rememberMatch[1].trim();
+    personalMemory.push(memory);
+    localStorage.setItem('nova_personal_memory', JSON.stringify(personalMemory));
+    reply = 'I'll remember that: ' + memory;
+  } else if (/what do you remember about me/i.test(message)) {
+    reply = personalMemory.length
+      ? 'Here is what I remember: ' + personalMemory.join('; ')
+      : 'I have not saved any personal memories yet.';
+  } else if (/forget that (.+)/i.test(message)) {
+    const forgotten = message.match(/forget that (.+)/i)[1].trim();
+    const index = personalMemory.findIndex(
+      item => item.toLowerCase() === forgotten.toLowerCase()
+    );
+
+    if (index !== -1) {
+      personalMemory.splice(index, 1);
+      localStorage.setItem('nova_personal_memory', JSON.stringify(personalMemory));
+      reply = 'I have forgotten that memory.';
+    } else {
+      reply = 'I could not find that exact memory.';
+    }
+  }
+  if (reply) {
+    $('reply').textContent = reply;
+    say(reply);
+    return;
+  }
 
   const match = message.match(/(?:add|remember|remind me to)\s+(.+?)(?:\s+to my tasks)?$/i);
 
